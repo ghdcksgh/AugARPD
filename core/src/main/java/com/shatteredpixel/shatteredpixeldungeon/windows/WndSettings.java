@@ -239,6 +239,7 @@ public class WndSettings extends WndTabbed {
 		OptionSlider optVisGrid;
 		OptionSlider optFollowIntensity;
 		OptionSlider optScreenShake;
+		CheckBox chkAugPops;
 
 		@Override
 		protected void createChildren() {
@@ -325,6 +326,17 @@ public class WndSettings extends WndTabbed {
 			optScreenShake.setSelectedValue(SPDSettings.screenShake());
 			add(optScreenShake);
 
+			//augment challenge: the icon that pops above the hero when one of their augments goes off
+			chkAugPops = new CheckBox(Messages.get(this, "augment_pops")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.augmentPops(checked());
+				}
+			};
+			chkAugPops.checked(SPDSettings.augmentPops());
+			add(chkAugPops);
+
 		}
 
 		@Override
@@ -364,7 +376,8 @@ public class WndSettings extends WndTabbed {
 				optScreenShake.setRect(0, optFollowIntensity.bottom() + GAP, width, SLIDER_HEIGHT);
 			}
 
-			height = optScreenShake.bottom();
+			chkAugPops.setRect(0, optScreenShake.bottom() + GAP, width, BTN_HEIGHT);
+			height = chkAugPops.bottom();
 		}
 
 	}

@@ -82,9 +82,10 @@ public class Challenges {
 	public static final int FATIGUE				= 4096;
 	public static final int MUTATION			= 8192;
 	public static final int LIMITED_AMMO		= 16384; //MERGE: firearms only need stored bullets to reload when this is on
+	public static final int AUGMENTS			= 32768; //augment challenge, from 증강 픽던
 
-	public static final int MAX_VALUE           = 32767;
-	public static final int MAX_CHALS           = 15;
+	public static final int MAX_VALUE           = 65535;
+	public static final int MAX_CHALS           = 16;
 
 	public static final String[] NAME_IDS = {
 			"champion_enemies",
@@ -101,11 +102,12 @@ public class Challenges {
 			"cursed_dungeon",
 			"fatigue",
 			"mutation",
-			"limited_ammo"
+			"limited_ammo",
+			"augments"
 	};
 
 	public static final int[] MASKS = {
-			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, SUPERMAN, PYRO, CURSED_DUNGEON, FATIGUE, MUTATION, LIMITED_AMMO
+			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, SUPERMAN, PYRO, CURSED_DUNGEON, FATIGUE, MUTATION, LIMITED_AMMO, AUGMENTS
 	};
 
 	//MERGE: for descriptions that differ by mode. In a run it uses that run's challenges; elsewhere (hero select, journal) it uses the currently selected ones.

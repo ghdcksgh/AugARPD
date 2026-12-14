@@ -361,6 +361,15 @@ public class GameScene extends PixelScene {
 			addBlobSprite( blob );
 		}
 
+		//augment challenge: offers a pending augment pick once the hero is free, and draws the set aura
+		add( new com.watabou.noosa.Gizmo(){
+			@Override
+			public void update() {
+				super.update();
+				com.shatteredpixel.shatteredpixeldungeon.augments.Augs.checkPending();
+			}
+		});
+		add( new com.shatteredpixel.shatteredpixeldungeon.augments.AugFx.Aura() );
 
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );

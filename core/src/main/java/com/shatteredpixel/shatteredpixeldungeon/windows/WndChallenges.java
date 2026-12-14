@@ -39,7 +39,6 @@ public class WndChallenges extends Window {
 
 	private static final int WIDTH		= 120;
 	private static final int TTL_HEIGHT = 16;
-	private static final int BTN_HEIGHT = 11;
 	private static final int GAP        = 1;
 
 	private boolean editable;
@@ -61,6 +60,11 @@ public class WndChallenges extends Window {
 		add( title );
 
 		boxes = new ArrayList<>();
+
+		//rows shrink a little if the list would not fit a short landscape screen
+		int rows = Challenges.NAME_IDS.length;
+		float room = PixelScene.uiCamera.height - 24 - TTL_HEIGHT - (rows - 1) * GAP;
+		final float BTN_HEIGHT = Math.max(8, Math.min(11, (float)Math.floor(room / rows)));
 
 		float pos = TTL_HEIGHT;
 		for (int i=0; i < Challenges.NAME_IDS.length; i++) {

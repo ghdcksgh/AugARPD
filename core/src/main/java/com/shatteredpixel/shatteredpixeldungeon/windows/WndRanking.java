@@ -473,7 +473,11 @@ public class WndRanking extends WndTabbed {
 
 			float pos = 0;
 
-			for (int i=0; i < Challenges.NAME_IDS.length; i++) {
+			//the rows are fitted into the window's height
+			final int count = Challenges.NAME_IDS.length;
+			final float rowH = Math.min(9, (HEIGHT - (count-1)) / (float)count);
+
+			for (int i=0; i < count; i++) {
 
 				final String challenge = Challenges.NAME_IDS[i];
 
@@ -484,7 +488,7 @@ public class WndRanking extends WndTabbed {
 				if (i > 0) {
 					pos += 1;
 				}
-				cb.setRect( 0, pos, WIDTH-9, 9 );
+				cb.setRect( 0, pos, WIDTH-9, rowH );
 
 				add( cb );
 
@@ -497,7 +501,7 @@ public class WndRanking extends WndTabbed {
 						);
 					}
 				};
-				info.setRect(cb.right(), pos, 9, 9);
+				info.setRect(cb.right(), pos, 9, rowH);
 				add(info);
 
 				pos = cb.bottom();

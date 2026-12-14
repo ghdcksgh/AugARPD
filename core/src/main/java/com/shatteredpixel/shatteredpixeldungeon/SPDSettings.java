@@ -166,6 +166,17 @@ public class SPDSettings extends GameSettings {
 	public static boolean autoSeeds(){
 		return getBoolean( KEY_AUTO_SEEDS, false );
 	}
+
+	//icon above the hero when one of their augments goes off
+	public static final String KEY_AUG_POPS = "augment_pops";
+
+	public static void augmentPops( boolean value ){
+		put( KEY_AUG_POPS, value );
+	}
+
+	public static boolean augmentPops(){
+		return getBoolean( KEY_AUG_POPS, true );
+	}
 	
 	//Interface
 

@@ -369,6 +369,8 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkFont;
 		CheckBox chkVibrate;
 		RedButton btnUiSettings;
+		ColorBlock sep3;
+		RedButton btnAnimSpeed;
 
 		@Override
 		protected void createChildren() {
@@ -723,6 +725,18 @@ public class WndSettings extends WndTabbed {
 				}
 			};
 			add(btnUiSettings);
+
+			sep3 = new ColorBlock(1, 1, 0xFF000000);
+			add(sep3);
+
+			//animation speeds, set in a window of their own
+			btnAnimSpeed = new RedButton(Messages.get(DisplayTab.class, "anim_speed"), 7){
+				@Override
+				protected void onClick() {
+					ShatteredPixelDungeon.scene().addToFront(new WndAnimSpeed());
+				}
+			};
+			add(btnAnimSpeed);
 		}
 
 		@Override
@@ -772,6 +786,12 @@ public class WndSettings extends WndTabbed {
 			}
 			btnUiSettings.setRect(0, chkVibrate.bottom() + GAP, width, BTN_HEIGHT);
 			height = btnUiSettings.bottom();
+
+			sep3.size(width, 1);
+			sep3.y = height + GAP;
+
+			btnAnimSpeed.setRect(0, sep3.y + 1 + GAP, width, BTN_HEIGHT);
+			height = btnAnimSpeed.bottom();
 		}
 
 	}
@@ -1419,6 +1439,63 @@ public class WndSettings extends WndTabbed {
 				height = txtTranifex.bottom();
 			}
 
+		}
+	}
+
+	//the three animation speeds: actions, walking and projectiles (standing still is never sped up)
+	private static class WndAnimSpeed extends com.shatteredpixel.shatteredpixeldungeon.ui.Window {
+
+		private static final int W = 120;
+
+		WndAnimSpeed(){
+			super();
+			RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(DisplayTab.class, "anim_speed"), 9);
+			title.hardlight(TITLE_COLOR);
+			title.setPos((W - title.width())/2f, 2);
+			add(title);
+
+			OptionSlider action = new OptionSlider(Messages.get(DisplayTab.class, "anim_action"), "x1", "x10", 1, 10){
+				@Override
+				protected void onChange() {
+					com.watabou.utils.GameSettings.frameSpeed(getSelectedValue());
+				}
+			};
+			action.setSelectedValue(com.watabou.utils.GameSettings.frameSpeed());
+			action.setRect(0, title.bottom() + 4, W, SLIDER_HEIGHT);
+			add(action);
+
+			OptionSlider move = new OptionSlider(Messages.get(DisplayTab.class, "anim_move"), "x1", "x10", 1, 10){
+				@Override
+				protected void onChange() {
+					com.watabou.utils.GameSettings.moveSpeed(getSelectedValue());
+				}
+			};
+			move.setSelectedValue(com.watabou.utils.GameSettings.moveSpeed());
+			move.setRect(0, action.bottom() + GAP + 1, W, SLIDER_HEIGHT);
+			add(move);
+
+			OptionSlider missile = new OptionSlider(Messages.get(DisplayTab.class, "anim_missile"), "x1", "x10", 1, 10){
+				@Override
+				protected void onChange() {
+					com.watabou.utils.GameSettings.missileSpeed(getSelectedValue());
+				}
+			};
+			missile.setSelectedValue(com.watabou.utils.GameSettings.missileSpeed());
+			missile.setRect(0, move.bottom() + GAP + 1, W, SLIDER_HEIGHT);
+			add(missile);
+
+			CheckBox idle = new CheckBox(Messages.get(DisplayTab.class, "anim_idle")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					com.watabou.utils.GameSettings.idleFast(checked());
+				}
+			};
+			idle.checked(com.watabou.utils.GameSettings.idleFast());
+			idle.setRect(0, missile.bottom() + GAP + 1, W, BTN_HEIGHT);
+			add(idle);
+
+			resize(W, (int)Math.ceil(idle.bottom()));
 		}
 	}
 }

@@ -592,6 +592,10 @@ public abstract class Char extends Actor {
 				}
 			}
 
+			if (this == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+				dmg = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.modifyAttack( (Hero)this, enemy, dmg );
+			}
+
 			int effectiveDamage = enemy.defenseProc( this, Math.round(dmg) );
 			//do not trigger on-hit logic if defenseProc returned a negative value
 			if (effectiveDamage >= 0) {
@@ -608,6 +612,9 @@ public abstract class Char extends Actor {
 				}
 
 				effectiveDamage = attackProc(enemy, effectiveDamage);
+				if (this == Dungeon.hero && effectiveDamage > 1 && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+					effectiveDamage = com.shatteredpixel.shatteredpixeldungeon.augments.AugY.flurry((Hero)this, enemy, effectiveDamage);
+				}
 			}
 			if (visibleFight) {
 				if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -725,6 +732,8 @@ public abstract class Char extends Actor {
 			
 		} else if (!Char.hasProp(enemy, Property.OBJECT)) {
 
+			if (enemy == Dungeon.hero) com.shatteredpixel.shatteredpixeldungeon.augments.AugX.onDodged( this );
+
 			if (enemy instanceof Hero) {
 				if (hero.pointsInTalent(Talent.SWIFT_MOVEMENT) == 3) {
 					Buff.prolong(hero, Invisibility.class, 1.0001f);
@@ -775,6 +784,9 @@ public abstract class Char extends Actor {
 	}
 
 	public static boolean hit( Char attacker, Char defender, float accMulti, boolean magic ) {
+		if (defender == Dungeon.hero && attacker != defender && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.dodge()){
+			return false;
+		}
 		float acuStat = attacker.attackSkill( defender );
 		float defStat = defender.defenseSkill( attacker );
 
@@ -1001,6 +1013,13 @@ public abstract class Char extends Actor {
 			return;
 		}
 
+		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			dmg = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.wandDamage( this, dmg );
+		}
+		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison && this != Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			dmg = com.shatteredpixel.shatteredpixeldungeon.augments.AugX.poisonDamage( this, dmg );
+		}
+
 		//MERGE: Old Amulet (Cleric) - the Saint's Prayer empowers the tome's spells
 		if (dmg > 0) dmg = Math.round(dmg * com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.spellDamageFactor(src));
 
@@ -1191,6 +1210,11 @@ public abstract class Char extends Actor {
 			}
 			((Char) src).buff(Kinetic.KineticTracker.class).detach();
 		}
+
+		if (this != Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			com.shatteredpixel.shatteredpixeldungeon.augments.AugMoments.dealt(this, dmg + shielded, src,
+					com.shatteredpixel.shatteredpixeldungeon.augments.Augs.peekCrit(this));
+		}
 		
 		if (sprite != null) {
 			//defaults to normal damage icon if no other ones apply
@@ -1248,7 +1272,13 @@ public abstract class Char extends Actor {
 				dmgText += "!";
 			}
 
-			sprite.showStatusWithIcon(CharSprite.NEGATIVE, dmgText, icon);
+			//critical hits from augments stand out in amber
+			if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.consumeCrit(this)){
+				if (!dmgText.endsWith("!")) dmgText += "!";
+				sprite.showStatusWithIcon(0xFFA030, dmgText, icon);
+			} else {
+				sprite.showStatusWithIcon(CharSprite.NEGATIVE, dmgText, icon);
+			}
 		}
 
 		if (HP < 0) HP = 0;
@@ -1471,6 +1501,8 @@ public abstract class Char extends Actor {
 
 		stealth += Obfuscation.stealthBoost(this, glyphLevel(Obfuscation.class));
 
+		if (this == Dungeon.hero) stealth += com.shatteredpixel.shatteredpixeldungeon.augments.Augs.stealth();
+
 		return stealth;
 	}
 
@@ -1506,7 +1538,11 @@ public abstract class Char extends Actor {
 		} else {
 			previousPos = -1;
 		}
+		int augFrom = pos;
 		pos = step;
+		if (this == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			com.shatteredpixel.shatteredpixeldungeon.augments.AugX.onHeroMove( augFrom, step );
+		}
 		
 		if (this != Dungeon.hero) {
 			sprite.visible = Dungeon.level.heroFOV[pos];
@@ -1569,6 +1605,7 @@ public abstract class Char extends Actor {
 	
 	public boolean isImmune(Class effect ){
 		HashSet<Class> immunes = new HashSet<>(immunities);
+		if (this == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()) immunes.addAll(com.shatteredpixel.shatteredpixeldungeon.augments.Augs.immunities());
 		for (Property p : properties()){
 			immunes.addAll(p.immunities());
 		}

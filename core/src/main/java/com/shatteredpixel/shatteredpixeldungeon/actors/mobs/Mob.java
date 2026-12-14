@@ -1217,8 +1217,18 @@ public abstract class Mob extends Char {
 		}
 
 		boolean soulMarked = buff(SoulMark.class) != null;
+		boolean augKill = alignment == Alignment.ENEMY && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() && com.shatteredpixel.shatteredpixeldungeon.augments.Augs.heroCaused(cause);
+		if (augKill) com.shatteredpixel.shatteredpixeldungeon.augments.AugX.preKill(this, cause);
 
 		super.die( cause );
+
+		//after the body is gone, so effects can use the cell
+		if (augKill) com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onKill(this);
+		//each of the five great bosses grants a prism choice
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() && (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300
+				|| this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa)){
+			com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onBossKill();
+		}
 
 		if (!(this instanceof Wraith)
 				&& soulMarked
@@ -1265,6 +1275,8 @@ public abstract class Mob extends Char {
 			}
 		}
 		dropBonus += ShardOfOblivion.lootChanceMultiplier()-1f;
+
+		dropBonus += com.shatteredpixel.shatteredpixeldungeon.augments.Augs.lootMultiplier()-1f;
 
 		return lootChance * dropBonus * PinkGem.dropChanceMultiplier();
 	}
@@ -1904,7 +1916,8 @@ public abstract class Mob extends Char {
 		for (Mob mob : level.mobs.toArray( new Mob[0] )) {
 			//preserve directable allies or empowered intelligent allies no matter where they are
 			if (mob instanceof DirectableAlly
-				|| (mob.intelligentAlly && PowerOfMany.getPoweredAlly() == mob)) {
+				|| (mob.intelligentAlly && PowerOfMany.getPoweredAlly() == mob)
+				|| (mob.alignment == Alignment.ALLY && mob.buff(com.shatteredpixel.shatteredpixeldungeon.augments.AugAllies.Bond.class) != null)) {
 				if (mob instanceof DirectableAlly) {
 					((DirectableAlly) mob).clearDefensingPos();
 				}

@@ -367,8 +367,7 @@ public class Augs {
 
 	static void critEffect( Char enemy ){
 		if (enemy.sprite == null || !enemy.sprite.visible) return;
-		//no damage numbers in this game, so a critical hit is always called out
-		enemy.sprite.showStatus(0xFFB040, "치명타!");
+		//damage numbers are always shown in this game, where a critical hit shows as an amber number (see Char.damage)
 		enemy.sprite.centerEmitter().burst(SparkParticle.FACTORY, 6);
 		Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.8f, 1.15f);
 	}

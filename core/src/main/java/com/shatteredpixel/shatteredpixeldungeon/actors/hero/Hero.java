@@ -334,7 +334,14 @@ public class Hero extends Char {
 	public void updateHT( boolean boostHP ){
 		int curHT = HT;
 
-		HT = (Dungeon.isChallenged(Challenges.SUPERMAN)) ? 10 : 20 + 5 * (lvl-1) + HTBoost;
+		if (Dungeon.isChallenged(Challenges.SUPERMAN)){
+			HT = 10;
+		} else if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			//with the augment challenge levels give no health, augments do
+			HT = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.maxHP(20 + HTBoost);
+		} else {
+			HT = 20 + 5 * (lvl-1) + HTBoost;
+		}
 		if (this.hasTalent(Talent.MAX_HEALTH)) {
 			HT += 5*this.pointsInTalent(Talent.MAX_HEALTH);
 		}
@@ -369,6 +376,8 @@ public class Hero extends Char {
 		if (buff != null){
 			strBonus += buff.boost();
 		}
+
+		strBonus += Math.round(com.shatteredpixel.shatteredpixeldungeon.augments.Augs.st(com.shatteredpixel.shatteredpixeldungeon.augments.St.STR));
 
 		if (hasTalent(Talent.STRONGMAN)){
 			strBonus += (int)Math.floor(STR * (0.03f + 0.05f*pointsInTalent(Talent.STRONGMAN)));
@@ -726,10 +735,11 @@ public class Hero extends Char {
 			accuracy = INFINITE_ACCURACY;
 		}
 
+		float baseAcc = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.accuracy(attackSkill);
 		if (!RingOfForce.fightingUnarmed(this)) {
-			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target )));
+			return Math.max(1, Math.round(baseAcc * accuracy * wep.accuracyFactor( this, target )));
 		} else {
-			return Math.max(1, Math.round(attackSkill * accuracy));
+			return Math.max(1, Math.round(baseAcc * accuracy));
 		}
 	}
 	
@@ -763,7 +773,7 @@ public class Hero extends Char {
 			}
 		}
 		
-		float evasion = defenseSkill;
+		float evasion = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.evasion(this, defenseSkill);
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
 
@@ -931,6 +941,8 @@ public class Hero extends Char {
 		ReinforcedArmor.ReinforcedArmorTracker reArmor = buff(ReinforcedArmor.ReinforcedArmorTracker.class);
 		if (reArmor != null)  dr += reArmor.blockingRoll();
 
+		dr += com.shatteredpixel.shatteredpixeldungeon.augments.Augs.armorBonus();
+
 		//MERGE: Old Amulet (Cleric) - the Holy Inquisitor leaves their flesh exposed
 		if (HolyTome.hasTitle(this, HolyTome.Title.INQUISITOR)) dr = Math.max(0, dr - 3);
 
@@ -1077,6 +1089,8 @@ public class Hero extends Char {
 		speed *= BowMasterSkill.speedBoost(this);
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
+
+		speed = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.moveSpeed(speed);
 		
 		return speed;
 		
@@ -1129,7 +1143,7 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			
-			return delay * belongings.attackingWeapon().delayFactor( this );
+			return com.shatteredpixel.shatteredpixeldungeon.augments.Augs.attackDelay(delay * belongings.attackingWeapon().delayFactor( this ));
 			
 		} else {
 			//Normally putting furor speed on unarmed attacks would be unnecessary
@@ -1174,7 +1188,7 @@ public class Hero extends Char {
 				delay = ((Weapon)belongings.weapon).augment.delayFactor(delay);
 			}
 
-			return delay/speed;
+			return com.shatteredpixel.shatteredpixeldungeon.augments.Augs.attackDelay(delay/speed);
 		}
 	}
 
@@ -1206,6 +1220,8 @@ public class Hero extends Char {
 		
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
+
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()) com.shatteredpixel.shatteredpixeldungeon.augments.AugX.heroTurn( this );
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
@@ -1880,6 +1896,7 @@ public class Hero extends Char {
 	}
 	
 	public void rest( boolean fullRest ) {
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()) com.shatteredpixel.shatteredpixeldungeon.augments.AugY.onRest( this );
 		spendAndNextConstant( TIME_TO_REST );
 		if (hasTalent(Talent.HOLD_FAST)){
 			if (heroClass != HeroClass.WARRIOR || buff(BrokenSeal.WarriorShield.class) != null) {
@@ -2359,6 +2376,8 @@ public class Hero extends Char {
 			if (drain > 0) heal(drain);
 		}
 
+		com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onHit( this, enemy, damage );
+
 		return damage;
 	}
 	
@@ -2402,6 +2421,8 @@ public class Hero extends Char {
 		if (armorEmpower != null) {
 			damage = armorEmpower.proc(damage);
 		}
+
+		com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onDefense( this, enemy, damage );
 
 		if (hasTalent(Talent.EMERGENCY_ESCAPE) && Random.Float() < pointsInTalent(Talent.EMERGENCY_ESCAPE)/50f) {
 			Buff.prolong(this, Invisibility.class, 3f);
@@ -2585,14 +2606,23 @@ public class Hero extends Char {
 		//we ceil this one to avoid letting the player easily take 0 dmg from tenacity early
 		dmg = (int)Math.ceil(dmg * RingOfTenacity.damageMultiplier( this ));
 
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+			if (com.shatteredpixel.shatteredpixeldungeon.augments.AugX.absorbPoison( this, dmg, src )) return;
+			dmg = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.reduceDamage( this, dmg, src );
+			dmg = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.lastStand( this, dmg );
+		}
+
 		int preHP = HP + shielding();
 		if (src instanceof Hunger) preHP -= shielding();
 		super.damage( dmg, src );
+		com.shatteredpixel.shatteredpixeldungeon.augments.Augs.afterLastStand( this );
 		int postHP = HP + shielding();
 		if (src instanceof Hunger) postHP -= shielding();
 		int effectiveDamage = preHP - postHP;
 
 		if (effectiveDamage <= 0) return;
+
+		com.shatteredpixel.shatteredpixeldungeon.augments.Augs.afterDamage( this, effectiveDamage );
 
 		if (buff(Challenge.DuelParticipant.class) != null){
 			buff(Challenge.DuelParticipant.class).addDamage(effectiveDamage);
@@ -2963,6 +2993,10 @@ public class Hero extends Char {
 	
 	public void earnExp( int exp, Class source ) {
 
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() && exp > 0 && source != AscensionChallenge.class){
+			exp = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.scaleExp(exp);
+		}
+
 		//xp granted by ascension challenge is only for on-exp gain effects
 		if (source != AscensionChallenge.class) {
 			this.exp += exp;
@@ -3024,6 +3058,9 @@ public class Hero extends Char {
 				if (buff(ElixirOfMight.HTBoost.class) != null){
 					buff(ElixirOfMight.HTBoost.class).onLevelUp();
 				}
+
+				//augment challenge: accuracy and evasion still grow with levels, health comes only from augments
+				if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()) com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onLevelUp( this );
 				
 				updateHT( true );
 				attackSkill++;
@@ -3045,7 +3082,11 @@ public class Hero extends Char {
 
 			if (sprite != null) {
 				GLog.newLine();
-				GLog.p( Messages.get(this, "new_level") );
+				if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()){
+					GLog.p( "레벨 업! 명중과 회피가 올랐습니다. 증강을 하나 선택하세요." );
+				} else {
+					GLog.p( Messages.get(this, "new_level") );
+				}
 				sprite.showStatus( CharSprite.POSITIVE, Messages.get(Hero.class, "level_up") );
 				Sample.INSTANCE.play( Assets.Sounds.LEVELUP );
 				if (lvl < Talent.tierLevelThresholds[Talent.MAX_TALENT_TIERS+1]){
@@ -3168,6 +3209,8 @@ public class Hero extends Char {
 			this.HP = 1;
 			return;
 		}
+
+		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.tryRevive( this )) return;
 
 		if (hasTalent(Talent.UNDEAD) && !(cause instanceof Undead)) {
 			Buff.affect(this, Undead.class, pointsInTalent(Talent.UNDEAD));

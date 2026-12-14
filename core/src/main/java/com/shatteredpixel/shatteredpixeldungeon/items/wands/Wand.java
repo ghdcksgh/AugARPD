@@ -121,6 +121,8 @@ public abstract class Wand extends Item {
 		super.execute( hero, action );
 
 		if (action.equals( AC_ZAP )) {
+
+			if (com.shatteredpixel.shatteredpixeldungeon.augments.AugY.wandsForbidden()) return;
 			
 			curUser = hero;
 			curItem = this;
@@ -516,9 +518,10 @@ public abstract class Wand extends Item {
 		if ((Dungeon.hero.hasTalent(Talent.CHARGE_PRESERVE) && Random.Int(20) < Dungeon.hero.pointsInTalent(Talent.CHARGE_PRESERVE))
 				|| (Dungeon.hero.pointsInTalent(Talent.MAGICAL_CIRCLE) > 1 && Dungeon.hero.buff(MagicalCircle.class) != null && Random.Int(2) == 0)) {
 			//charge preserves
-		} else {
+		} else if (cursed || curUser != Dungeon.hero || !com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() || !com.shatteredpixel.shatteredpixeldungeon.augments.Augs.freeWandCharge()){
 			curCharges -= cursed ? 1 : chargesPerCast();
 		}
+		if (curUser == Dungeon.hero && !cursed) com.shatteredpixel.shatteredpixeldungeon.augments.AugX.onWandUsed();
 
 		//remove magic charge at a higher priority, if we are benefiting from it are and not the
 		//wand that just applied it
@@ -808,6 +811,7 @@ public abstract class Wand extends Item {
 						curWand.fx(shot, new Callback() {
 							public void call() {
 								curWand.onZap(shot);
+								if (curUser == Dungeon.hero) com.shatteredpixel.shatteredpixeldungeon.augments.AugY.onWandZap(curWand, shot);
 								if (Random.Float() < WondrousResin.extraCurseEffectChance()){
 									WondrousResin.forcePositive = true;
 									CursedWand.cursedZap(curWand,

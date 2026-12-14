@@ -179,6 +179,17 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_AUTO_STONES, false );
 	}
 
+	//lets challenges be picked without having won a run first (the 'Unlocks' settings tab)
+	public static final String KEY_UNLOCK_CHALLENGES = "unlock_challenges";
+
+	public static void unlockChallenges( boolean value ){
+		put( KEY_UNLOCK_CHALLENGES, value );
+	}
+
+	public static boolean unlockChallenges(){
+		return getBoolean( KEY_UNLOCK_CHALLENGES, false );
+	}
+
 	//icon above the hero when one of their augments goes off
 	public static final String KEY_AUG_POPS = "augment_pops";
 

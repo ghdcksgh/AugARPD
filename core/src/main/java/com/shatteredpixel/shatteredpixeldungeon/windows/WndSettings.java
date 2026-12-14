@@ -68,6 +68,7 @@ public class WndSettings extends WndTabbed {
 	private DataTab     data;
 	private AudioTab    audio;
 	private LangsTab    langs;
+	private UnlocksTab  unlocks;
 
 	public static int last_index = 0;
 
@@ -186,11 +187,25 @@ public class WndSettings extends WndTabbed {
 		};
 		add( langsTab );
 
+		unlocks = new UnlocksTab();
+		unlocks.setSize(width, 0);
+		height = Math.max(height, unlocks.height());
+		add( unlocks );
+
+		add( new IconTab(Icons.get(Icons.CHALLENGE_COLOR)){
+			@Override
+			protected void select(boolean value) {
+				super.select(value);
+				unlocks.visible = unlocks.active = value;
+				if (value) last_index = 6;
+			}
+		});
+
 		resize(width, (int)Math.ceil(height));
 
 		layoutTabs();
 
-		if (tabs.size() == 5 && last_index >= 3){
+		if (tabs.size() == 6 && last_index >= 3){
 			//input tab isn't visible
 			select(last_index-1);
 		} else {
@@ -1654,6 +1669,52 @@ public class WndSettings extends WndTabbed {
 			cond.setRect(0, stones.bottom() + GAP + 1, W, BTN_HEIGHT);
 			floor.setRect(0, cond.bottom() + GAP + 1, W, BTN_HEIGHT);
 			resize(W, (int)Math.ceil(floor.bottom()));
+		}
+	}
+
+	//things normally unlocked by playing, which can be unlocked here instead
+	private static class UnlocksTab extends Component {
+
+		RenderedTextBlock title;
+		ColorBlock sep1;
+		CheckBox chkChallenges;
+		RenderedTextBlock challengesDesc;
+
+		@Override
+		protected void createChildren() {
+			title = PixelScene.renderTextBlock(Messages.get(this, "title"), 9);
+			title.hardlight(TITLE_COLOR);
+			add(title);
+
+			sep1 = new ColorBlock(1, 1, 0xFF000000);
+			add(sep1);
+
+			chkChallenges = new CheckBox(Messages.get(this, "unlock_challenges")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.unlockChallenges(checked());
+				}
+			};
+			chkChallenges.checked(SPDSettings.unlockChallenges());
+			add(chkChallenges);
+
+			challengesDesc = PixelScene.renderTextBlock(Messages.get(this, "unlock_challenges_desc"), 6);
+			add(challengesDesc);
+		}
+
+		@Override
+		protected void layout() {
+			title.setPos((width - title.width())/2, y + GAP);
+			sep1.size(width, 1);
+			sep1.y = title.bottom() + 3*GAP;
+
+			chkChallenges.setRect(0, sep1.y + 1 + GAP, width, BTN_HEIGHT);
+
+			challengesDesc.maxWidth((int)width);
+			challengesDesc.setPos(0, chkChallenges.bottom() + GAP);
+
+			height = challengesDesc.bottom();
 		}
 	}
 }

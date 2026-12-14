@@ -1281,6 +1281,11 @@ public abstract class Level implements Bundlable {
 		if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos]){
 			((Piranha) ch).dieOnLand();
 		}
+
+		//dew, seeds or runestones lying on the floor, taken along the way if the player's auto pickup setting says so
+		if (ch == Dungeon.hero && ch.isAlive()){
+			com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop.walkedOver(Dungeon.hero, ch.pos);
+		}
 	}
 	
 	//public method for forcing the hard press of a cell. e.g. when an item lands on it

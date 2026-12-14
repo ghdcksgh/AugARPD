@@ -2843,7 +2843,13 @@ public class Hero extends Char {
 			Juggling.move();
 
 			sprite.move(pos, step);
-			move(step);
+			//marks this as the hero's own walking step, so auto pickup may take dew, seeds and runestones on it
+			Dewdrop.heroStep = step;
+			try {
+				move(step);
+			} finally {
+				Dewdrop.heroStep = -1;
+			}
 
 			if (buff(Talent.QuickStep.class) != null) {
 				spend(-delay / speed());

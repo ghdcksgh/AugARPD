@@ -109,13 +109,26 @@ public class AboutScene extends PixelScene {
 
 		addLine(arrangedTransifex.top() - 4, content);
 
+		//the augment challenge, animation speed and auto pickup come from this mod (GPLv3)
+		CreditsBlock augmentPD = new CreditsBlock(true,
+				Window.TITLE_COLOR,
+				"증강 픽던",
+				null,
+				"The _augment challenge_, animation speed settings and dew & seed auto pickup are from 증강 픽던 by _하남자 매직심포니_.",
+				"github.com/mekameka8340/-",
+				"https://github.com/mekameka8340/-");
+		augmentPD.setRect((Camera.main.width - colWidth)/2f, arrangedTransifex.bottom() + 12, colWidth, 0);
+		content.add(augmentPD);
+
+		addLine(augmentPD.top() - 4, content);
+
 		CreditsBlock supporter = new CreditsBlock(true, Window.RED,
 				"ARPD Supporters",
 				Icons.HEART.get(),
 				"Game Supporter Credit",
 				"patreon",
 				"https://patreon.com/Hot_Mocha?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink");
-		supporter.setRect((Camera.main.width - colWidth)/2f, arrangedTransifex.bottom() + 12, colWidth, 0);
+		supporter.setRect((Camera.main.width - colWidth)/2f, augmentPD.bottom() + 12, colWidth, 0);
 		content.add(supporter);
 
 		ArrayList<String> diamondSupporters = new ArrayList<>();

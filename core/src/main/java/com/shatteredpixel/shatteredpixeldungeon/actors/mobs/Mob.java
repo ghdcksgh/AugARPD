@@ -1224,9 +1224,9 @@ public abstract class Mob extends Char {
 
 		//after the body is gone, so effects can use the cell
 		if (augKill) com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onKill(this);
-		//each of the five great bosses grants a prism choice
+		//each of the great bosses grants a prism choice (the five originals, plus the Rebel of the labs)
 		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active() && (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300
-				|| this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa)){
+				|| this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa || this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rebel)){
 			com.shatteredpixel.shatteredpixeldungeon.augments.Augs.onBossKill();
 		}
 

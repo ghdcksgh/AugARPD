@@ -167,6 +167,18 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_AUTO_SEEDS, false );
 	}
 
+	//runestones are picked up the same way as seeds (same rule, same turn cost), into the bag.
+	//They are taken when walked over, and when trampled grass drops one
+	public static final String KEY_AUTO_STONES = "auto_stones";
+
+	public static void autoStones( boolean value ){
+		put( KEY_AUTO_STONES, value );
+	}
+
+	public static boolean autoStones(){
+		return getBoolean( KEY_AUTO_STONES, false );
+	}
+
 	//icon above the hero when one of their augments goes off
 	public static final String KEY_AUG_POPS = "augment_pops";
 

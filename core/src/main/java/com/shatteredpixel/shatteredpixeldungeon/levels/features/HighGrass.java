@@ -150,7 +150,11 @@ public class HighGrass {
 
 				if (Random.Float() < lootChance) {
 					if (Random.Float() < PetrifiedSeed.stoneInsteadOfSeedChance()) {
-						level.drop(Generator.randomUsingDefaults(Generator.Category.STONE), pos).sprite.drop();
+						com.shatteredpixel.shatteredpixeldungeon.items.Item stone = Generator.randomUsingDefaults(Generator.Category.STONE);
+						//straight into the bag when the hero tramples it, if the auto pickup setting says so
+						if (ch != Dungeon.hero || !Dewdrop.steppingOnto(pos) || !Dewdrop.takeStone(Dungeon.hero, stone, pos)){
+							level.drop(stone, pos).sprite.drop();
+						}
 					} else {
 						com.shatteredpixel.shatteredpixeldungeon.items.Item seed = Generator.random(Generator.Category.SEED);
 						//straight into the bag when the hero tramples it, if the auto pickup setting says so

@@ -223,7 +223,7 @@ public class WndSettings extends WndTabbed {
 		}
 
 		private static String dewLabel(){
-			if (!SPDSettings.autoDew() && !SPDSettings.autoSeeds()){
+			if (!SPDSettings.autoDew() && !SPDSettings.autoSeeds() && !SPDSettings.autoStones()){
 				return Messages.get(DisplayTab.class, "auto_dew_short_off");
 			}
 			return Messages.get(DisplayTab.class, SPDSettings.autoDewMode() == SPDSettings.DEW_UNLESS_HUNTED
@@ -1542,7 +1542,7 @@ public class WndSettings extends WndTabbed {
 		}
 	}
 
-	//auto pickup: dew and seeds each switched on or off, and one button that flips between
+	//auto pickup: dew, seeds and runestones each switched on or off, and one button that flips between
 	// the two conditions under which nothing is picked up
 	private static class WndAutoPickup extends com.shatteredpixel.shatteredpixeldungeon.ui.Window {
 
@@ -1550,7 +1550,7 @@ public class WndSettings extends WndTabbed {
 
 		private final RedButton opener;
 		private RenderedTextBlock title, status;
-		private CheckBox dew, seeds, floor;
+		private CheckBox dew, seeds, stones, floor;
 		private RedButton cond;
 
 		WndAutoPickup( RedButton opener ){
@@ -1586,6 +1586,17 @@ public class WndSettings extends WndTabbed {
 			seeds.checked(SPDSettings.autoSeeds());
 			add(seeds);
 
+			stones = new CheckBox(Messages.get(DisplayTab.class, "auto_pick_stones")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.autoStones(checked());
+					refresh();
+				}
+			};
+			stones.checked(SPDSettings.autoStones());
+			add(stones);
+
 			cond = new RedButton(""){
 				@Override
 				protected void onClick() {
@@ -1616,13 +1627,19 @@ public class WndSettings extends WndTabbed {
 			cond.text(condText);
 
 			String now;
-			if (!SPDSettings.autoDew() && !SPDSettings.autoSeeds()){
+			java.util.ArrayList<String> on = new java.util.ArrayList<>();
+			if (SPDSettings.autoDew())    on.add(Messages.get(DisplayTab.class, "auto_pick_what_dew"));
+			if (SPDSettings.autoSeeds())  on.add(Messages.get(DisplayTab.class, "auto_pick_what_seeds"));
+			if (SPDSettings.autoStones()) on.add(Messages.get(DisplayTab.class, "auto_pick_what_stones"));
+			if (on.isEmpty()){
 				now = Messages.get(DisplayTab.class, "auto_pick_none");
 			} else {
-				String what = SPDSettings.autoDew() && SPDSettings.autoSeeds()
-						? Messages.get(DisplayTab.class, "auto_pick_both")
-						: Messages.get(DisplayTab.class, SPDSettings.autoDew() ? "auto_pick_dew_only" : "auto_pick_seeds_only");
-				now = what + ", " + condText;
+				StringBuilder what = new StringBuilder();
+				for (String w : on){
+					if (what.length() > 0) what.append(", ");
+					what.append(w);
+				}
+				now = Messages.capitalize(what.toString()) + ", " + condText;
 				if (SPDSettings.autoDewFloor()) now += ", " + Messages.get(DisplayTab.class, "auto_pick_floor_short");
 			}
 			status.text(Messages.get(DisplayTab.class, "auto_pick_status", now), W);
@@ -1633,7 +1650,8 @@ public class WndSettings extends WndTabbed {
 			status.setPos(0, title.bottom() + 4);
 			dew.setRect(0, status.bottom() + 4, W, BTN_HEIGHT);
 			seeds.setRect(0, dew.bottom() + GAP + 1, W, BTN_HEIGHT);
-			cond.setRect(0, seeds.bottom() + GAP + 1, W, BTN_HEIGHT);
+			stones.setRect(0, seeds.bottom() + GAP + 1, W, BTN_HEIGHT);
+			cond.setRect(0, stones.bottom() + GAP + 1, W, BTN_HEIGHT);
 			floor.setRect(0, cond.bottom() + GAP + 1, W, BTN_HEIGHT);
 			resize(W, (int)Math.ceil(floor.bottom()));
 		}

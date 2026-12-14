@@ -11,8 +11,8 @@ buildscript {
 allprojects {
 
     ext {
-        appName = 'UpdatedPD'
-        appPackageName = 'com.updatedpd.updatedpixeldungeon'
+        appName = 'AugARPD'
+        appPackageName = 'com.augarpd.augarpixeldungeon'
 
         //Full releases gets +2 on version code, needed for an F-Droid quirk
         appVersionCode = 922

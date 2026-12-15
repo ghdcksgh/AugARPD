@@ -569,16 +569,28 @@ public class SkeletonKey extends Artifact {
 
 	public static class KeyReplacementTracker extends Buff {
 
+		//one slot per floor; must cover every depth, including the Labs (26-31)
+		private static final int DEPTH_SLOTS = 32;
+
 		public int[] ironKeysNeeded, goldenKeysNeeded, crystalKeysNeeded;
 
 		{
 			revivePersists = true;
-			ironKeysNeeded = new int[26];
+			ironKeysNeeded = new int[DEPTH_SLOTS];
 			Arrays.fill(ironKeysNeeded, -1);
-			goldenKeysNeeded = new int[26];
+			goldenKeysNeeded = new int[DEPTH_SLOTS];
 			Arrays.fill(goldenKeysNeeded, -1);
-			crystalKeysNeeded = new int[26];
+			crystalKeysNeeded = new int[DEPTH_SLOTS];
 			Arrays.fill(crystalKeysNeeded, -1);
+		}
+
+		//older saves stored 26-slot arrays, pad them out so deeper floors don't go out of bounds
+		private static int[] fitToDepths(int[] stored){
+			if (stored != null && stored.length >= DEPTH_SLOTS) return stored;
+			int[] result = new int[DEPTH_SLOTS];
+			Arrays.fill(result, -1);
+			if (stored != null) System.arraycopy(stored, 0, result, 0, stored.length);
+			return result;
 		}
 
 		public void setupKeysForDepth(){
@@ -678,9 +690,9 @@ public class SkeletonKey extends Artifact {
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			ironKeysNeeded = bundle.getIntArray(IRON_NEEDED);
-			goldenKeysNeeded = bundle.getIntArray(GOLDEN_NEEDED);
-			crystalKeysNeeded = bundle.getIntArray(CRYSTAL_NEEDED);
+			ironKeysNeeded = fitToDepths(bundle.getIntArray(IRON_NEEDED));
+			goldenKeysNeeded = fitToDepths(bundle.getIntArray(GOLDEN_NEEDED));
+			crystalKeysNeeded = fitToDepths(bundle.getIntArray(CRYSTAL_NEEDED));
 		}
 
 	}

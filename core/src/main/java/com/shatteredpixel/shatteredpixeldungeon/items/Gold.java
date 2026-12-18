@@ -59,6 +59,11 @@ public class Gold extends Item {
 		return new ArrayList<>();
 	}
 	
+	//adds gold, stopping at Integer.MAX_VALUE instead of overflowing into negative gold
+	public static void addGold( int amount ){
+		Dungeon.gold = (int)Math.min(Integer.MAX_VALUE, (long)Dungeon.gold + amount);
+	}
+
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
 
@@ -67,7 +72,7 @@ public class Gold extends Item {
 
 		if (com.shatteredpixel.shatteredpixeldungeon.augments.Augs.active()) quantity = com.shatteredpixel.shatteredpixeldungeon.augments.Augs.scaleGold(quantity);
 
-		Dungeon.gold += quantity;
+		addGold( quantity );
 		com.shatteredpixel.shatteredpixeldungeon.augments.AugX.onGold( quantity );
 		Statistics.goldCollected += quantity;
 		Badges.validateGoldCollected();

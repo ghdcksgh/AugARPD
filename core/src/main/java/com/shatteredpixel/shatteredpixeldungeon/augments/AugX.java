@@ -986,7 +986,7 @@ public class AugX {
 
 		if (has(St.U_INTEREST) && Dungeon.gold > 0){
 			int amt = Math.round(Math.min(depth() * 25, Math.max(1, Dungeon.gold / 20)) * pw(St.U_INTEREST));
-			Dungeon.gold += amt;
+			Gold.addGold(amt);
 			counted(AugGrow.GOLD, amt);
 			AugFx.notify(St.U_INTEREST);
 			if (h.sprite != null) h.sprite.showStatusWithIcon(0xFFD040, "+" + amt, FloatingText.GOLD);
@@ -1288,7 +1288,7 @@ public class AugX {
 		if (!Augs.active() || h == null || h.pos != cell || !has(St.U_GRASSCOIN)) return;
 		if (Random.Float() >= 0.1f * pw(St.U_GRASSCOIN)) return;
 		int amt = Augs.scaleGold(Random.IntRange(depth() * 2, depth() * 4 + 5));
-		Dungeon.gold += amt;
+		Gold.addGold(amt);
 		counted(AugGrow.GOLD, amt);
 		AugFx.notify(St.U_GRASSCOIN);
 		if (h.sprite != null){

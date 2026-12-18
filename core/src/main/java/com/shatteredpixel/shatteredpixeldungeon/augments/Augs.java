@@ -802,7 +802,7 @@ public class Augs {
 		int gold = Math.round(st(St.F_GOLD));
 		if (gold > 0){
 			int amt = gold * Math.max(1, Dungeon.depth);
-			Dungeon.gold += amt;
+			Gold.addGold(amt);
 			if (h.sprite != null) h.sprite.showStatusWithIcon(CharSprite.NEUTRAL, Integer.toString(amt), FloatingText.GOLD);
 		}
 		if (proc(St.F_MAP)) revealMap();
@@ -1192,7 +1192,7 @@ public class Augs {
 			int n = Math.round(e.getValue());
 			switch (e.getKey()){
 				case G_GOLD:
-					Dungeon.gold += n;
+					Gold.addGold(n);
 					if (h.sprite != null) h.sprite.showStatusWithIcon(CharSprite.NEUTRAL, Integer.toString(n), FloatingText.GOLD);
 					break;
 				case G_UPGRADE:   give(h, new ScrollOfUpgrade(), n); break;

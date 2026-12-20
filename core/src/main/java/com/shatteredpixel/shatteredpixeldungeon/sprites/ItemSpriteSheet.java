@@ -792,6 +792,8 @@ public class ItemSpriteSheet {
 	public static final int BANDOLIER   = BAGS+4;
 	public static final int HOLSTER     = BAGS+5;
 	public static final int VIAL        = BAGS+6;
+	public static final int EQUIPMENT_BAG = BAGS+7; //sprite from Magic Ling PD
+	public static final int FOOD_BAG    = BAGS+8; //sprite from Magic Ling PD
 	static{
 		assignItemRect(WATERSKIN,   16, 14);
 		assignItemRect(BACKPACK,    16, 16);
@@ -800,6 +802,8 @@ public class ItemSpriteSheet {
 		assignItemRect(BANDOLIER,   15, 16);
 		assignItemRect(HOLSTER,     15, 16);
 		assignItemRect(VIAL,        12, 12);
+		assignItemRect(EQUIPMENT_BAG, 16, 16);
+		assignItemRect(FOOD_BAG,    16, 16);
 	}
 
 	private static final int DOCUMENTS  =                                   xy(1, 32);  //16 slots

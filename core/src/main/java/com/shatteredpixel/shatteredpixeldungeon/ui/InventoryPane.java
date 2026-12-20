@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.EquipmentBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.FoodBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
@@ -47,11 +49,13 @@ import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
+import com.watabou.input.ScrollEvent;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.PointerArea;
+import com.watabou.noosa.ScrollArea;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
@@ -88,6 +92,26 @@ public class InventoryPane extends Component {
 
 	private static final int SLOT_WIDTH = 17;
 	private static final int SLOT_HEIGHT = 24;
+
+	//bags hold 49 slots, so the pane shows 2 rows of 9 at a time and scrolls through the rest
+	//(the space of a 10th column holds the scroll buttons)
+	private static final int SLOT_COLS = 9;
+	private static final int VISIBLE_ROWS = 2;
+	//the backpack shows 49 slots, other bags show themselves plus 48
+	private static final int TOTAL_SLOTS = 49;
+
+	//first row of slots currently shown
+	private int slotRow = 0;
+	private Bag rowsShownFor = null;
+	private ScrollArea slotScroller;
+	private ScrollButton btnUp;
+	private ScrollButton btnDown;
+
+	//when there are more bags than bag buttons, the last button pages through them
+	private int bagPage = 0;
+	private int bagPages = 1;
+	private Bag pageShownFor = null;
+	private BagPageButton btnBagPage;
 
 	private WndBag.ItemSelector selector;
 
@@ -184,12 +208,27 @@ public class InventoryPane extends Component {
 		promptTxt.hardlight(Window.TITLE_COLOR);
 		add(promptTxt);
 
+		//created before the slots and never blocks, so the slots still get every click
+		slotScroller = new ScrollArea(0, 0, 0, 0){
+			@Override
+			protected void onScroll(ScrollEvent event) {
+				scrollRows(event.amount > 0 ? 1 : -1);
+			}
+		};
+		slotScroller.blockLevel = PointerArea.NEVER_BLOCK;
+		add(slotScroller);
+
 		bagItems = new ArrayList<>();
-		for (int i = 0; i < 20; i++){
+		for (int i = 0; i < SLOT_COLS * VISIBLE_ROWS; i++){
 			InventorySlot btn = new InventoryPaneSlot(null);
 			bagItems.add(btn);
 			add(btn);
 		}
+
+		btnUp = new ScrollButton(false);
+		add(btnUp);
+		btnDown = new ScrollButton(true);
+		add(btnDown);
 
 		bags = new ArrayList<>();
 		for (int i = 0; i < 5; i++){
@@ -197,6 +236,9 @@ public class InventoryPane extends Component {
 			bags.add(btn);
 			add(btn);
 		}
+
+		btnBagPage = new BagPageButton();
+		add(btnBagPage);
 
 		crossB = Icons.TARGET.get();
 		crossB.visible = false;
@@ -259,17 +301,25 @@ public class InventoryPane extends Component {
 			b.setRect(left, y + 14, SLOT_WIDTH, 14);
 			left = b.right()+1;
 		}
+		BagButton lastBagBtn = bags.get(bags.size()-1);
+		btnBagPage.setRect(lastBagBtn.left(), lastBagBtn.top(), SLOT_WIDTH, 14);
 
 		left = x+4;
 		float top = y+4+SLOT_HEIGHT+1;
-		for (InventorySlot b : bagItems){
-			b.setRect(left, top, SLOT_WIDTH, SLOT_HEIGHT);
-			left = b.right()+1;
-			if (left - x > width - 17){
-				left = x+4;
-				top += SLOT_HEIGHT+1;
-			}
+		for (int i = 0; i < bagItems.size(); i++){
+			bagItems.get(i).setRect(left + (i % SLOT_COLS) * (SLOT_WIDTH+1),
+					top + (i / SLOT_COLS) * (SLOT_HEIGHT+1),
+					SLOT_WIDTH, SLOT_HEIGHT);
 		}
+
+		float arrowsX = left + SLOT_COLS * (SLOT_WIDTH+1);
+		btnUp.setRect(arrowsX, top, SLOT_WIDTH, SLOT_HEIGHT);
+		btnDown.setRect(arrowsX, top + SLOT_HEIGHT + 1, SLOT_WIDTH, SLOT_HEIGHT);
+
+		slotScroller.x = left;
+		slotScroller.y = top;
+		slotScroller.width = arrowsX + SLOT_WIDTH - left;
+		slotScroller.height = VISIBLE_ROWS * (SLOT_HEIGHT+1) - 1;
 
 		super.layout();
 	}
@@ -292,6 +342,9 @@ public class InventoryPane extends Component {
 		for (BagButton bag : bags){
 			bag.alpha( value );
 		}
+		btnUp.alpha( value );
+		btnDown.alpha( value );
+		btnBagPage.alpha( value );
 	}
 
 	public static void refresh(){
@@ -319,30 +372,43 @@ public class InventoryPane extends Component {
 		equipped.get(3).item(stuff.misc == null ? new WndBag.Placeholder( ItemSpriteSheet.SOMETHING ) : stuff.misc);
 		equipped.get(4).item(stuff.ring == null ? new WndBag.Placeholder( ItemSpriteSheet.RING_HOLDER ) : stuff.ring);
 
-		ArrayList<Item> items = (ArrayList<Item>) lastBag.items.clone();
-
-		if (lastBag == stuff.backpack && stuff.secondWep != null){
-			items.add(0, stuff.secondWep);
+		//switching bags starts back at the top
+		if (lastBag != rowsShownFor){
+			slotRow = 0;
+			rowsShownFor = lastBag;
 		}
 
-		int j = 0;
-		for (int i = 0; i < 20; i++){
-			if (i == 0 && lastBag != stuff.backpack){
-				bagItems.get(i).item(lastBag);
-				continue;
+		//every bag shows 49 entries: the bag itself (or the backpack's second weapon), its items, then free space
+		ArrayList<Item> entries = new ArrayList<>();
+		if (lastBag != stuff.backpack){
+			entries.add(lastBag);
+		} else if (stuff.secondWep != null){
+			entries.add(stuff.secondWep);
+		}
+		for (Item item : lastBag.items){
+			if (!(item instanceof Bag)){
+				entries.add(item);
 			}
-			if (items.size() > j){
-				if (items.get(j) instanceof Bag){
-					j++;
-					i--;
-					continue;
-				}
-				bagItems.get(i).item(items.get(j));
-				j++;
+		}
+		while (entries.size() < TOTAL_SLOTS){
+			entries.add(null);
+		}
+
+		int maxRow = Math.max(0, (int)Math.ceil(entries.size() / (float)SLOT_COLS) - VISIBLE_ROWS);
+		slotRow = Math.max(0, Math.min(slotRow, maxRow));
+		for (int i = 0; i < bagItems.size(); i++){
+			InventorySlot slot = bagItems.get(i);
+			int idx = slotRow * SLOT_COLS + i;
+			if (idx < entries.size()){
+				slot.item(entries.get(idx));
+				slot.visible = true;
 			} else {
-				bagItems.get(i).item(null);
+				slot.item(null);
+				slot.visible = false;
 			}
 		}
+		btnUp.canScroll = slotRow > 0;
+		btnDown.canScroll = slotRow < maxRow;
 
 		if (selector == null) {
 			promptTxt.visible = false;
@@ -368,13 +434,25 @@ public class InventoryPane extends Component {
 		}
 
 		ArrayList<Bag> inventBags = stuff.getBags();
+		boolean paged = inventBags.size() > bags.size();
+		int perPage = paged ? bags.size()-1 : bags.size();
+		bagPages = (int)Math.ceil(inventBags.size() / (float)perPage);
+		//selecting a bag shows the page it is on
+		if (lastBag != pageShownFor){
+			int idx = inventBags.indexOf(lastBag);
+			if (idx >= 0) bagPage = idx / perPage;
+			pageShownFor = lastBag;
+		}
+		bagPage = Math.max(0, Math.min(bagPage, bagPages-1));
 		for (int i = 0; i < bags.size(); i++){
-			if (inventBags.size() > i){
-				bags.get(i).bag(inventBags.get(i));
+			int idx = bagPage * perPage + i;
+			if (i < perPage && idx < inventBags.size()){
+				bags.get(i).bag(inventBags.get(idx));
 			} else {
 				bags.get(i).bag(null);
 			}
 		}
+		btnBagPage.visible = btnBagPage.active = paged;
 
 		boolean lostInvent = Dungeon.hero.belongings.lostInventory();
 		for (InventorySlot b : equipped){
@@ -392,6 +470,7 @@ public class InventoryPane extends Component {
 		for (BagButton b : bags){
 			b.enable(lastEnabled);
 		}
+		updateScrollButtons();
 
 		goldTxt.alpha( lastEnabled ? 1f : 0.3f );
 		gold.alpha( lastEnabled ? 1f : 0.3f );
@@ -488,6 +567,7 @@ public class InventoryPane extends Component {
 			for (BagButton b : bags){
 				b.enable(lastEnabled);
 			}
+			updateScrollButtons();
 
 			goldTxt.alpha( lastEnabled ? 1f : 0.3f );
 			gold.alpha( lastEnabled ? 1f : 0.3f );
@@ -508,8 +588,120 @@ public class InventoryPane extends Component {
 			return Icons.get( Icons.WAND_HOLSTER );
 		} else if (bag instanceof PotionBandolier) {
 			return Icons.get( Icons.POTION_BANDOLIER );
+		} else if (bag instanceof EquipmentBag) {
+			return Icons.get( Icons.EQUIPMENT_BAG );
+		} else if (bag instanceof FoodBag) {
+			return Icons.get( Icons.FOOD_BAG );
 		} else {
 			return Icons.get( Icons.BACKPACK );
+		}
+	}
+
+	private void scrollRows( int rows ){
+		int before = slotRow;
+		slotRow += rows;
+		updateInventory(); //clamps the row
+		if (slotRow != before && targetingSlot != null && bagItems.contains(targetingSlot)){
+			//the slot now shows a different item
+			cancelTargeting();
+			targetingSlot = null;
+		}
+	}
+
+	private void updateScrollButtons(){
+		btnUp.enable(lastEnabled && btnUp.canScroll);
+		btnDown.enable(lastEnabled && btnDown.canScroll);
+		btnBagPage.enable(lastEnabled);
+	}
+
+	//scrolls the slots by one row
+	private class ScrollButton extends IconButton {
+
+		private final boolean down;
+		boolean canScroll = false;
+		private ColorBlock bgBlock;
+
+		public ScrollButton( boolean down ){
+			super( Icons.CHEVRON.get() );
+			this.down = down;
+			if (down){
+				icon.origin.set(icon.width()/2f, icon.height()/2f);
+				icon.angle = 180;
+			}
+		}
+
+		@Override
+		protected void createChildren() {
+			super.createChildren();
+			bgBlock = new ColorBlock(1, 1, 0x992E2E2E);
+			addToBack(bgBlock);
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			bgBlock.size(width, height);
+			bgBlock.x = x;
+			bgBlock.y = y;
+		}
+
+		public void alpha( float value ){
+			bgBlock.alpha(value);
+			icon.alpha(value);
+		}
+
+		@Override
+		protected void onClick() {
+			super.onClick();
+			scrollRows(down ? 1 : -1);
+		}
+	}
+
+	//shows the next page of bag buttons, when there are more bags than buttons
+	private class BagPageButton extends IconButton {
+
+		private ColorBlock bgBlock;
+
+		public BagPageButton(){
+			super( Icons.RIGHTARROW.get() );
+			visible = active = false;
+		}
+
+		@Override
+		protected void createChildren() {
+			super.createChildren();
+			bgBlock = new ColorBlock(1, 1, 0x992E2E2E);
+			addToBack(bgBlock);
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			bgBlock.size(width, height);
+			bgBlock.x = x;
+			bgBlock.y = y;
+		}
+
+		public void alpha( float value ){
+			bgBlock.alpha(value);
+			icon.alpha(value);
+		}
+
+		@Override
+		protected void onClick() {
+			super.onClick();
+			bagPage = (bagPage + 1) % Math.max(1, bagPages);
+			updateInventory();
+		}
+
+		@Override
+		public GameAction keyAction() {
+			return SPDAction.BAG_5;
+		}
+
+		@Override
+		protected String hoverText() {
+			return Messages.get(InventoryPane.class, "more_bags");
 		}
 	}
 

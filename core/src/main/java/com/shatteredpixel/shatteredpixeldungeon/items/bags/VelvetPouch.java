@@ -46,7 +46,7 @@ public class VelvetPouch extends Bag {
 	}
 
 	public int capacity(){
-		return 19;
+		return 48; //one less than the backpack, as the bag itself takes a slot in the bag window
 	}
 	
 	@Override

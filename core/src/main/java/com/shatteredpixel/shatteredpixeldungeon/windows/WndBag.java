@@ -28,6 +28,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.EquipmentBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.FoodBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
@@ -57,8 +59,15 @@ public class WndBag extends WndTabbed {
 	//only one bag window can appear at a time
 	public static Window INSTANCE;
 
-	protected static final int COLS_P   = 5;
-	protected static final int COLS_L   = 5;
+	//more columns to fit the 49 slot bags (adapted from Magic Ling PD):
+	//7x8 in portrait, 11x5 in landscape so the window fits short screens
+	protected static final int COLS_P   = 7;
+	protected static final int COLS_L   = 11;
+
+	//5 equipped slots + 49 bag slots (bags hold 48, as the bag itself takes one slot)
+	protected static final int TOTAL_SLOTS = 54;
+	//slots shrink down to this size to fit the screen
+	protected static final int MIN_SLOT_SIZE = 16;
 	
 	protected static int SLOT_WIDTH_P   = 28;
 	protected static int SLOT_WIDTH_L   = 28;
@@ -105,20 +114,22 @@ public class WndBag extends WndTabbed {
 		slotHeight = PixelScene.landscape() ? SLOT_HEIGHT_L : SLOT_HEIGHT_P;
 
 		nCols = PixelScene.landscape() ? COLS_L : COLS_P;
-		nRows = (int)Math.ceil(25/(float)nCols); //we expect to lay out 25 slots in all cases
+		nRows = (int)Math.ceil(TOTAL_SLOTS/(float)nCols); //we expect to lay out 54 slots in all cases
 
 		int windowWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
 		int windowHeight = TITLE_HEIGHT + slotHeight * nRows + SLOT_MARGIN * (nRows - 1);
 
-		if (PixelScene.landscape()){
-			while (slotHeight >= 24 && (windowHeight + 20 + chrome.marginTop()) > PixelScene.uiCamera.height){
-				slotHeight--;
-				windowHeight -= nRows;
-			}
-		} else {
-			while (slotWidth >= 26 && (windowWidth + chrome.marginHor()) > PixelScene.uiCamera.width){
+		//shrink the slots until the window, including its tabs, fits on screen
+		while ((slotWidth > MIN_SLOT_SIZE || slotHeight > MIN_SLOT_SIZE)
+				&& (windowWidth + chrome.marginHor() > PixelScene.uiCamera.width
+				|| windowHeight + tabHeight() + chrome.marginVer() > PixelScene.uiCamera.height)){
+			if (slotWidth > MIN_SLOT_SIZE){
 				slotWidth--;
 				windowWidth -= nCols;
+			}
+			if (slotHeight > MIN_SLOT_SIZE){
+				slotHeight--;
+				windowHeight -= nRows;
 			}
 		}
 
@@ -415,6 +426,10 @@ public class WndBag extends WndTabbed {
 			return Icons.get( Icons.WAND_HOLSTER );
 		} else if (bag instanceof PotionBandolier) {
 			return Icons.get( Icons.POTION_BANDOLIER );
+		} else if (bag instanceof EquipmentBag) {
+			return Icons.get( Icons.EQUIPMENT_BAG );
+		} else if (bag instanceof FoodBag) {
+			return Icons.get( Icons.FOOD_BAG );
 		} else {
 			return Icons.get( Icons.BACKPACK );
 		}
@@ -435,7 +450,10 @@ public class WndBag extends WndTabbed {
 		@Override
 		public GameAction keyAction() {
 			switch (index){
-				case 1: default:
+				//there are only 5 bag hotkeys, later tabs have none
+				default:
+					return GameAction.NONE;
+				case 1:
 					return SPDAction.BAG_1;
 				case 2:
 					return SPDAction.BAG_2;

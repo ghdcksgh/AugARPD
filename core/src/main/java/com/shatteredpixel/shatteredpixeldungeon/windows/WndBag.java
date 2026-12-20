@@ -262,11 +262,15 @@ public class WndBag extends WndTabbed {
 		placeItem( stuff.misc != null ? stuff.misc : new Placeholder( ItemSpriteSheet.SOMETHING ) );
 		placeItem( stuff.ring != null ? stuff.ring : new Placeholder( ItemSpriteSheet.RING_HOLDER ) );
 
-		//start the bag's own slots on a fresh row, if that needs no extra row (7 columns in portrait fit exactly)
-		int skip = (nCols - col) % nCols;
-		if (skip > 0 && TOTAL_SLOTS + skip <= nCols * nRows){
-			col = 0;
-			row++;
+		//leave the grid's spare cells blank right after the equipment instead of at the end,
+		//so the bag's slots fill the grid to its last cell (2 cells in portrait, 1 in landscape)
+		int skip = Math.min(nCols - col, nCols * nRows - TOTAL_SLOTS);
+		if (skip > 0){
+			col += skip;
+			if (col >= nCols){
+				col = 0;
+				row++;
+			}
 		}
 
 		int equipped = 5;

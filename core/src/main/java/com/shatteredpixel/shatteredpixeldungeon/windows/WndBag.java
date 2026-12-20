@@ -262,6 +262,13 @@ public class WndBag extends WndTabbed {
 		placeItem( stuff.misc != null ? stuff.misc : new Placeholder( ItemSpriteSheet.SOMETHING ) );
 		placeItem( stuff.ring != null ? stuff.ring : new Placeholder( ItemSpriteSheet.RING_HOLDER ) );
 
+		//start the bag's own slots on a fresh row, if that needs no extra row (7 columns in portrait fit exactly)
+		int skip = (nCols - col) % nCols;
+		if (skip > 0 && TOTAL_SLOTS + skip <= nCols * nRows){
+			col = 0;
+			row++;
+		}
+
 		int equipped = 5;
 
 		//the container itself if it's not the root backpack
